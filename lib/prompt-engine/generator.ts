@@ -58,8 +58,7 @@ export function generatePrompts(options: GeneratePromptsOptions): Prompt[] {
       parts.push(dna.modifiers.slice(0, 2).join(', '))
     }
     
-    // 6. Midjourney parameters
-    parts.push('--ar 16:9 --v 6')
+    // No Midjourney parameters - user can add them in MJ interface
     
     prompts.push({
       text: parts.join(', '),
