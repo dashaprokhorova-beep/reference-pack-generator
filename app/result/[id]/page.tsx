@@ -14,6 +14,10 @@ export default function ResultPage() {
   const [error, setError] = useState<string | null>(null)
   const [copiedUrls, setCopiedUrls] = useState(false)
   const [copiedPrompt, setCopiedPrompt] = useState<number | null>(null)
+  const [openRouterAvailable, setOpenRouterAvailable] = useState(false)
+  const [generatingImage, setGeneratingImage] = useState<number | null>(null)
+  const [generatedImages, setGeneratedImages] = useState<Record<number, string>>({})
+  const [imageError, setImageError] = useState<string | null>(null)
 
   useEffect(() => {
     async function fetchData() {
@@ -32,10 +36,47 @@ export default function ResultPage() {
       }
     }
     
+    async function checkOpenRouter() {
+      try {
+        const response = await fetch('/api/generate-image')
+        const data = await response.json()
+        setOpenRouterAvailable(data.available)
+      } catch {
+        setOpenRouterAvailable(false)
+      }
+    }
+    
     if (id) {
       fetchData()
+      checkOpenRouter()
     }
   }, [id])
+
+  const generateImageFromPrompt = async (prompt: Prompt, index: number) => {
+    setGeneratingImage(index)
+    setImageError(null)
+    
+    try {
+      const response = await fetch('/api/generate-image', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt: prompt.text }),
+      })
+      
+      const data = await response.json()
+      
+      if (data.imageUrl) {
+        setGeneratedImages(prev => ({ ...prev, [index]: data.imageUrl }))
+      } else {
+        setImageError(data.error || 'Ошибка генерации')
+      }
+    } catch (err) {
+      setImageError('Ошибка соединения')
+      console.error(err)
+    } finally {
+      setGeneratingImage(null)
+    }
+  }
 
   const heroRefs = data?.references.filter(r => r.isHero) || []
   const supportRefs = data?.references.filter(r => !r.isHero) || []
@@ -196,7 +237,17 @@ export default function ResultPage() {
           <section className="mb-10">
             <h2 className="text-2xl font-bold text-white mb-4 flex items-center gap-2">
               ✨ Промпты для Midjourney
+              {openRouterAvailable && (
+                <span className="text-xs bg-green-500/20 text-green-300 px-2 py-1 rounded-full ml-2">
+                  AI Generation ON
+                </span>
+              )}
             </h2>
+            {imageError && (
+              <div className="bg-red-500/20 border border-red-500/50 rounded-xl p-3 mb-4 text-red-200 text-sm">
+                {imageError}
+              </div>
+            )}
             <div className="space-y-4">
               {positivePrompts.map((prompt, idx) => (
                 <div
@@ -222,8 +273,37 @@ export default function ResultPage() {
                       >
                         {copiedPrompt === -1 ? '✓' : 'MJ Block'}
                       </button>
+                      {openRouterAvailable && (
+                        <button
+                          onClick={() => generateImageFromPrompt(prompt, idx)}
+                          disabled={generatingImage !== null}
+                          className="px-3 py-1.5 bg-green-500/20 hover:bg-green-500/40 text-green-300 rounded-lg text-sm transition-colors disabled:opacity-50"
+                          title="Сгенерировать изображение"
+                        >
+                          {generatingImage === idx ? '⏳' : '🎨 AI'}
+                        </button>
+                      )}
                     </div>
                   </div>
+                  {/* Generated Image */}
+                  {generatedImages[idx] && (
+                    <div className="mt-4 border-t border-white/10 pt-4">
+                      <img
+                        src={generatedImages[idx]}
+                        alt={`Generated for prompt ${idx + 1}`}
+                        className="w-full max-w-md rounded-lg"
+                      />
+                      <a
+                        href={generatedImages[idx]}
+                        download={`generated-${idx + 1}.png`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-block mt-2 text-sm text-green-400 hover:text-green-300"
+                      >
+                        📥 Скачать изображение
+                      </a>
+                    </div>
+                  )}
                 </div>
               ))}
               

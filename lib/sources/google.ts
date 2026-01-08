@@ -104,6 +104,7 @@ function isValidImageUrl(url: string): boolean {
 }
 
 // Build search query from style + keywords + brief
+// Priority: customKeywords > brief > style (user input first)
 export function buildSearchQuery(
   style: string,
   customKeywords?: string,
@@ -111,31 +112,34 @@ export function buildSearchQuery(
 ): string {
   const parts: string[] = []
   
-  // Style-specific search terms
+  // 1. Custom keywords FIRST (most important - user's specific request)
+  if (customKeywords && customKeywords.trim()) {
+    parts.push(customKeywords.trim())
+  }
+  
+  // 2. Brief second (scene description)
+  if (brief && brief.trim()) {
+    parts.push(brief.trim())
+  }
+  
+  // 3. Style hint (shorter terms for better Google results)
   const styleQueries: Record<string, string> = {
-    'anime': 'anime art illustration',
-    'ghibli': 'studio ghibli style art',
-    'cartoon': 'cartoon illustration art',
-    'pixar': 'pixar style 3d character',
-    'dreamworks': 'dreamworks animation style',
-    'cyberpunk': 'cyberpunk art neon city',
-    'sci-fi': 'science fiction concept art',
-    'fantasy': 'fantasy art illustration',
-    'photo': 'professional photography',
-    'brand-smm': 'brand photography marketing',
-    'voxel': 'voxel art 3d pixel',
-    'low-poly': 'low poly 3d art',
+    'anime': 'anime art',
+    'ghibli': 'ghibli style',
+    'cartoon': 'cartoon art',
+    'pixar': 'pixar 3d',
+    'dreamworks': 'dreamworks style',
+    'cyberpunk': 'cyberpunk',
+    'sci-fi': 'sci-fi art',
+    'fantasy': 'fantasy art',
+    'photo': 'photography',
+    'brand-smm': 'brand photo',
+    'voxel': 'voxel art',
+    'low-poly': 'low poly',
   }
   
-  parts.push(styleQueries[style] || `${style} art reference`)
+  parts.push(styleQueries[style] || style)
   
-  if (customKeywords) {
-    parts.push(customKeywords)
-  }
-  
-  if (brief) {
-    parts.push(brief)
-  }
-  
-  return parts.join(' ')
+  // Keep query under 80 chars for better Google results
+  return parts.join(' ').slice(0, 80)
 }
