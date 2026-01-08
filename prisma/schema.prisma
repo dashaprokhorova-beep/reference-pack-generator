@@ -1,0 +1,22 @@
+// Prisma schema for Reference Pack Generator
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Generation {
+  id             String   @id @default(cuid())
+  style          String   // "anime", "pixar", "cyberpunk", etc.
+  customKeywords String?  // пользовательские ключевые слова через запятую
+  brief          String?  // бриф/тема
+  createdAt      DateTime @default(now())
+  
+  // References и prompts как JSON (SQLite не поддерживает arrays)
+  referencesJson String   // JSON: [{url, title, description, source, isHero}]
+  promptsJson    String?  // JSON: [{text, type, order}]
+}
